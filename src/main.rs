@@ -2,6 +2,7 @@ use clap::Parser;
 use qrcode::QrCode;
 use qrgen::cli::Args;
 use qrgen::render::to_svg;
+use std::io::Write;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
@@ -16,6 +17,12 @@ fn main() -> ExitCode {
     };
 
     let svg = to_svg(&code, args.scale, args.margin, &args.fg, &args.bg);
-    print!("{svg}");
+    if let Err(e) = std::io::stdout().write_all(svg.as_bytes()) {
+        // A closed pipe (e.g. `qrgen ... | head`) is not an error worth reporting.
+        if e.kind() != std::io::ErrorKind::BrokenPipe {
+            eprintln!("qrgen: cannot write output: {e}");
+            return ExitCode::FAILURE;
+        }
+    }
     ExitCode::SUCCESS
 }

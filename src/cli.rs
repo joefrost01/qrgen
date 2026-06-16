@@ -37,7 +37,7 @@ pub struct Args {
     pub text: String,
 
     /// Error correction level
-    #[arg(short = 'e', long = "error-correction", value_enum, default_value_t = Ecc::M)]
+    #[arg(short = 'e', long = "error-correction", value_enum, ignore_case = true, default_value_t = Ecc::M)]
     pub ecc: Ecc,
 
     /// Pixel size of each QR module

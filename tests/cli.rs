@@ -13,6 +13,18 @@ fn emits_svg_for_basic_input() {
 }
 
 #[test]
+fn accepts_uppercase_ecc_level() {
+    // The README documents `-e H`; ValueEnum lowercases variants, so this
+    // must be accepted case-insensitively.
+    Command::cargo_bin("qrgen")
+        .unwrap()
+        .args(["hello", "-e", "H"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("<svg"));
+}
+
+#[test]
 fn honors_color_flags() {
     Command::cargo_bin("qrgen")
         .unwrap()

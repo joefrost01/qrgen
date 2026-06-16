@@ -1,5 +1,6 @@
 use clap::{Parser, ValueEnum};
 use qrcode::EcLevel;
+use crate::render::Style;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, ValueEnum)]
 pub enum Ecc {
@@ -30,15 +31,29 @@ pub fn parse_hex(s: &str) -> Result<String, String> {
     }
 }
 
+/// Resolve the effective error-correction level. An explicit `-e` always wins;
+/// otherwise styled output bumps to `H` for resilience and square stays `M`.
+pub fn resolve_ecc(ecc: Option<Ecc>, style: Style) -> EcLevel {
+    match ecc {
+        Some(e) => e.to_level(),
+        None if style == Style::Square => EcLevel::M,
+        None => EcLevel::H,
+    }
+}
+
 #[derive(Parser, Debug)]
 #[command(name = "qrgen", about = "Generate a QR code as SVG on stdout")]
 pub struct Args {
     /// Text/data to encode
     pub text: String,
 
-    /// Error correction level
-    #[arg(short = 'e', long = "error-correction", value_enum, ignore_case = true, default_value_t = Ecc::M)]
-    pub ecc: Ecc,
+    /// Error correction level [default: M, or H when --style is not square]
+    #[arg(short = 'e', long = "error-correction", value_enum, ignore_case = true)]
+    pub ecc: Option<Ecc>,
+
+    /// Module shape
+    #[arg(long, value_enum, ignore_case = true, default_value_t = Style::Square)]
+    pub style: Style,
 
     /// Pixel size of each QR module
     #[arg(short = 's', long, default_value_t = 8)]
@@ -78,5 +93,39 @@ mod tests {
         assert!(parse_hex("#xyz").is_err());
         assert!(parse_hex("#1234").is_err());
         assert!(parse_hex("oops").is_err());
+    }
+
+    #[test]
+    fn resolve_ecc_uses_m_for_square_when_unset() {
+        assert_eq!(resolve_ecc(None, Style::Square), EcLevel::M);
+    }
+
+    #[test]
+    fn resolve_ecc_bumps_to_h_for_styled_when_unset() {
+        assert_eq!(resolve_ecc(None, Style::Rounded), EcLevel::H);
+        assert_eq!(resolve_ecc(None, Style::Dots), EcLevel::H);
+        assert_eq!(resolve_ecc(None, Style::Connected), EcLevel::H);
+    }
+
+    #[test]
+    fn resolve_ecc_honors_explicit_level() {
+        assert_eq!(resolve_ecc(Some(Ecc::L), Style::Connected), EcLevel::L);
+        assert_eq!(resolve_ecc(Some(Ecc::Q), Style::Square), EcLevel::Q);
+    }
+
+    #[test]
+    fn style_parses_case_insensitively() {
+        use clap::Parser;
+        let a = Args::try_parse_from(["qrgen", "hi", "--style", "Connected"]).unwrap();
+        assert_eq!(a.style, Style::Connected);
+        let b = Args::try_parse_from(["qrgen", "hi", "--style", "dots"]).unwrap();
+        assert_eq!(b.style, Style::Dots);
+    }
+
+    #[test]
+    fn ecc_is_none_when_unset() {
+        use clap::Parser;
+        let a = Args::try_parse_from(["qrgen", "hi"]).unwrap();
+        assert_eq!(a.ecc, None);
     }
 }

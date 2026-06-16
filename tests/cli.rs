@@ -55,3 +55,34 @@ fn fails_on_over_capacity_input() {
         .failure()
         .stderr(predicate::str::contains("cannot encode"));
 }
+
+#[test]
+fn style_dots_emits_circles() {
+    Command::cargo_bin("qrgen")
+        .unwrap()
+        .args(["hello", "--style", "dots"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("<circle"));
+}
+
+#[test]
+fn style_connected_emits_paths() {
+    Command::cargo_bin("qrgen")
+        .unwrap()
+        .args(["hello", "--style", "connected"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("<path"));
+}
+
+#[test]
+fn default_style_has_no_circles() {
+    Command::cargo_bin("qrgen")
+        .unwrap()
+        .arg("hello")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("<rect"))
+        .stdout(predicate::str::contains("<circle").not());
+}

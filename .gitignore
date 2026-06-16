@@ -1,2 +1,6 @@
 /target
 /demo.svg
+/code.svg
+/.superpowers/
+.idea/
+*.iml
